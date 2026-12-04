@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "synthetic-story",
+  "title": "Demo · fallback",
+  "creator": "Demo fixture",
+  "translator": "Demo fixture",
+  "language": "en",
+  "targets": [
+    {
+      "id": "demo",
+      "urlPattern": "http://127.0.0.1:8765/*"
+    }
+  ],
+  "pairs": [
+    {
+      "original": {
+        "url": "http://127.0.0.1:8765/originals/page-a.png"
+      },
+      "layer": "caption-b.png"
+    },
+    {
+      "original": {
+        "filename": "page-b.png",
+        "selector": "#gallery img"
+      },
+      "layer": "caption-b.png",
+      "transform": {
+        "x": 0.12,
+        "y": 0.62,
+        "width": 0.76,
+        "height": 0.26,
+        "fit": "contain",
+        "opacity": 0.92
+      }
+    }
+  ]
+}

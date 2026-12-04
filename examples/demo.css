@@ -1,0 +1,9 @@
+body { background: #eef4f1; color: #193531; margin: 0; font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 64rem; margin: auto; padding: 1.25rem; }
+button, a { font: inherit; color: #145b49; }
+button { cursor: pointer; }
+img { display: block; max-width: 100%; width: min(40vw, 480px); height: min(54vw, 570px); object-fit: contain; object-position: 35% 65%; background: #e1e8e3; border: 3px solid white; padding: 8px; }
+#gallery { display: flex; gap: 1rem; align-items: start; margin-top: 1rem; }
+dialog { border: 0; border-radius: 10px; }
+.toolbar { display: flex; gap: 1rem; flex-wrap: wrap; }
+

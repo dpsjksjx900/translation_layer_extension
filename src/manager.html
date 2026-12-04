@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Translation Manager</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="manager.js"></script>
+</head>
+<body class="manager">
+  <header class="masthead"><div class="shell"><h1>Translation Manager</h1>
+    <nav aria-label="Manager sections">
+      <a href="#library">Library</a><a href="#sources">Sources</a><a href="#alignment">Alignment tool</a>
+      <a href="#conflicts">Conflict inspector</a><a href="#settings">Settings</a>
+    </nav>
+  </div></header>
+  <main class="shell">
+    <p id="notice" role="status"></p>
+    <section id="library" class="panel">
+      <div class="section-title"><h2>Library</h2><span id="library-count"></span></div>
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="Search packages" aria-label="Search packages">
+        <select id="filter" aria-label="Filter packages"><option value="">All packages</option><option value="enabled">Enabled</option><option value="disabled">Disabled</option><option value="errors">With errors</option></select>
+        <select id="language" aria-label="Filter by language"><option value="">All languages</option></select>
+      </div>
+      <div id="packages"></div><div id="pagination" class="toolbar"></div>
+    </section>
+    <section id="sources" class="panel">
+      <div class="section-title"><h2>Sources</h2><button id="refresh-all" type="button">Refresh all</button></div>
+      <div class="toolbar">
+        <button type="button" id="add-local" class="primary">Add local folder</button>
+        <button type="button" id="add-zip">Add ZIP file</button>
+      </div>
+      <p id="zip-drop-hint" class="muted">Drop a ZIP file here to add it as a source.</p>
+      <p class="muted">Sources are listed from highest to lowest priority.</p>
+      <ol id="source-list"></ol>
+    </section>
+    <section id="alignment" class="panel">
+      <h2>Alignment tool</h2>
+      <p class="muted">Choose a local original for preview. The original stays on your device.</p>
+      <div class="alignment-layout">
+        <div>
+          <div class="file-inputs">
+            <label>Original image <input id="original-file" type="file" accept="image/*"></label>
+            <label>Translation layer <input id="layer-file" type="file" accept="image/png,image/webp,.png,.webp"></label>
+          </div>
+          <div id="preview" class="preview" hidden>
+            <img id="original-preview" alt="Original image preview">
+            <img id="layer-preview" alt="" hidden>
+          </div>
+          <p id="alignment-error" role="status"></p>
+        </div>
+        <div>
+          <form id="transform" class="transform"></form>
+          <div class="toolbar">
+            <button id="align-reset" type="button">Reset</button>
+            <button id="align-copy" type="button">Copy JSON</button>
+            <button id="align-export" type="button">Export JSON</button>
+          </div>
+          <pre id="transform-json"></pre>
+        </div>
+      </div>
+    </section>
+    <section id="conflicts" class="panel">
+      <div class="section-title"><h2>Conflict inspector</h2><button id="inspect" type="button">Inspect tab</button></div>
+      <select id="inspect-tab" aria-label="Tab to inspect"></select>
+      <div id="conflict-results"></div>
+    </section>
+    <section id="settings" class="panel">
+      <h2>Settings</h2>
+      <form id="preferences" class="transform"></form>
+      <div class="toolbar">
+        <button id="save" class="primary" type="button">Save settings</button>
+      </div>
+      <h3>Website permissions</h3>
+      <form id="site-form" class="toolbar">
+        <input type="url" id="site-url" required placeholder="https://example.com" aria-label="Website URL">
+        <button type="submit">Allow website</button>
+      </form>
+      <ul id="origins"></ul>
+    </section>
+  </main>
+</body>
+</html>
+

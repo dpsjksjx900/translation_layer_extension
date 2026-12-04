@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Translation Layer</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="popup.js"></script>
+</head>
+<body class="popup">
+  <header><h1>Translation Layer</h1><p id="site"></p></header>
+  <p id="notice" role="status"></p>
+  <main id="popup-controls" hidden>
+    <section class="summary">
+      <strong id="availability">Checking page</strong>
+      <p id="counts"></p>
+      <p id="layer-status" class="muted" role="status" hidden></p>
+      <p id="active"></p>
+      <button id="grant" type="button" hidden>Allow on this site</button>
+    </section>
+    <section class="controls">
+      <div id="toggles"></div>
+      <label for="opacity">Overlay opacity <output id="opacity-value"></output></label>
+      <input id="opacity" type="range" min="0" max="100">
+    </section>
+    <footer>
+      <button id="refresh" type="button">Rescan</button>
+      <button id="manager" type="button" class="primary">Open manager</button>
+    </footer>
+  </main>
+</body>
+</html>
+

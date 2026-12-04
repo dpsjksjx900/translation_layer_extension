@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "Universal Translation Layer",
+  "version": "1.0.0",
+  "minimum_chrome_version": "120",
+  "description": "Display independently distributed image translations on websites you permit.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "alarms",
+    "webNavigation",
+    "unlimitedStorage"
+  ],
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "worker.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "options_ui": {
+    "page": "manager.html",
+    "open_in_tab": true
+  }
+}
