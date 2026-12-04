@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node tools/build.mjs",
+    "package": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/package.ps1",
     "check": "node tools/check.mjs",
     "test": "node --test test/*.test.mjs",
     "demo": "node tools/demo.mjs",

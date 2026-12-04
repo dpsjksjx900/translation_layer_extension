@@ -56,14 +56,13 @@ Main modules are in [src](src/). The [authoring guide](docs/authoring.md) docume
 
 ## Package a GitHub release
 
-From a fresh checkout, run the development checks above. Then run these commands in PowerShell:
+On Windows, run the development checks above, then package the release:
 
-```powershell
-$version = (Get-Content src/manifest.json -Raw | ConvertFrom-Json).version
-New-Item -ItemType Directory -Force release | Out-Null
-$releaseFiles = @('dist/*', 'docs/user-guide.md', 'docs/user-guide.ko.md')
-Compress-Archive -Path $releaseFiles -DestinationPath "release/universal-translation-layer-v$version.zip" -Force
+```sh
+npm run package
 ```
+
+The command builds a fresh extension and writes the versioned ZIP with both user guides to `release/`. Running it again replaces the ZIP for the same version.
 
 Create a GitHub release tagged `v<VERSION>`, using the version from `src/manifest.json`, and attach the ZIP from `release/`. The archive should contain `manifest.json` at its root. Use the synthetic packages under `examples/` for public demos. Include third-party translation packs only when you have permission to distribute them.
 
