@@ -13,6 +13,7 @@ let mediaIndex;
 let hasSelectors = false;
 let state, generation = 0, scanTimer, frame, running = 0;
 let href = location.href;
+let manualCheck = false;
 const overlayElements = new WeakSet();
 async function send(message) {
   const result = await chrome.runtime.sendMessage(message);
@@ -47,7 +48,8 @@ const nearby = new IntersectionObserver(changes => {
   }
 }, {rootMargin: '400px'});
 const resize = new ResizeObserver(drawSoon);
-resize.observe(document.documentElement);
+let documentRoot = document.documentElement;
+resize.observe(documentRoot);
 
 function unpark(record) {
   if (parked.has(record)) {
@@ -196,6 +198,7 @@ function matchImages({images, byUrl, byImage, urlMatches}) {
 
 let matchingIssues = [];
 function scan() {
+  clearTimeout(scanTimer);
   scanTimer = undefined;
   if (href !== location.href) {
     void refresh();
@@ -266,7 +269,7 @@ async function render(record, page, current) {
   const {candidate, value, decisions} = await resolveCandidates(rules, async rule => {
     if (current !== generation || state?.visit !== page.visit || entries.get(record.image) !== record) throw new Error('Image changed');
     let asset;
-    try { asset = await send({type: 'layer', visit: page.visit, grant: rule.grant}); }
+    try { asset = await send({type: 'layer', url: location.href, visit: page.visit, grant: rule.grant}); }
     catch (error) {
       if (current === generation && state?.visit === page.visit && error.message === 'Page context changed') void refresh();
       throw error;
@@ -442,7 +445,7 @@ function imageGeometry(image, blockers) {
   }
   const uncovered = uncoveredAreas(image, clip, blockers);
   if (uncovered && !uncovered.length) return null;
-  return {original, clip, uncovered, viewportPositioned, radius: css.borderRadius};
+  return {original, clip, uncovered, viewportPositioned, scaleX, scaleY, radius: css.borderRadius};
 }
 
 function place(element, rect) {
@@ -472,9 +475,10 @@ function draw() {
   for (const root of roots.keys()) {
     const host = hosts.get(root);
     const rect = host.element.getBoundingClientRect();
+    const css = getComputedStyle(host.element);
     roots.set(root, {host, rect,
-      sx: rect.width / (host.element.offsetWidth || rect.width || 1),
-      sy: rect.height / (host.element.offsetHeight || rect.height || 1)});
+      sx: rect.width / (parseFloat(css.width) || rect.width || 1),
+      sy: rect.height / (parseFloat(css.height) || rect.height || 1)});
   }
   for (const {record, key, geometry} of layouts) {
     const {clip, canvas, candidate} = record;
@@ -495,10 +499,12 @@ function draw() {
     }).join(' ') + '")' : '';
     const transform = candidate.transform;
     const area = layerRect(geometry.original, transform);
-    place(canvas, {x: (area.x - geometry.clip.x) / sx, y: (area.y - geometry.clip.y) / sy,
-      width: area.width / sx, height: area.height / sy});
+    const width = area.width / geometry.scaleX, height = area.height / geometry.scaleY;
+    // Fit and rotate in the image's layout coordinates before applying the page scale.
+    place(canvas, {x: (area.x + area.width / 2 - geometry.clip.x) / sx - width / 2,
+      y: (area.y + area.height / 2 - geometry.clip.y) / sy - height / 2, width, height});
     canvas.style.objectFit = transform.fit === 'stretch' ? 'fill' : transform.fit;
-    canvas.style.transform = 'rotate(' + (transform.rotation ?? 0) + 'deg)';
+    canvas.style.transform = `scale(${geometry.scaleX / sx}, ${geometry.scaleY / sy}) rotate(${transform.rotation ?? 0}deg)`;
     canvas.style.opacity = (transform.opacity ?? 1) * state.settings.opacity;
   }
   for (const [key, host] of hosts) {
@@ -541,24 +547,27 @@ function status() {
       }))
   })) : [];
   return {available: state?.packages ?? 0, matched: entries.size, translated, blockedReason, results,
+    checkPaused: state?.checkPaused ?? false,
     issues: state?.settings.diagnostics ? matchingIssues.slice(0, 100) : [],
     active: [...new Set([...entries.values()].flatMap(record => record.candidate ?
       [record.candidate.source + ' / ' + record.candidate.title] : []))].slice(0, 15)};
 }
 
 let refreshToken = 0;
-async function refresh() {
+async function refresh(manual = false) {
   const token = ++refreshToken;
   const requestedUrl = location.href;
   if (href !== requestedUrl) {
     href = requestedUrl;
+    manualCheck = false;
     generation++;
     reset();
     state = undefined;
     matchingIssues = [];
   }
+  if (manual) manualCheck = true;
   try {
-    const next = await send({type: 'page-rules'});
+    const next = await send({type: 'page-rules', url: requestedUrl, manual: manualCheck});
     if (token !== refreshToken) return;
     if (requestedUrl !== location.href) {
       void refresh();
@@ -572,8 +581,8 @@ async function refresh() {
       hasSelectors = next.rules.some(rule => rule.original.selector || rule.original.collection);
     }
     state = next;
-    if (rulesChanged || enabledChanged) scan();
-    else for (const image of visible) enqueue(image);
+    mediaIndex = undefined;
+    scan();
     drawSoon();
   } catch {
     if (token !== refreshToken) return;
@@ -602,6 +611,14 @@ function imageMutation(record) {
 }
 
 const observer = new MutationObserver(records => {
+  if (documentRoot !== document.documentElement) {
+    if (documentRoot) resize.unobserve(documentRoot);
+    documentRoot = document.documentElement;
+    if (documentRoot) resize.observe(documentRoot);
+    reset();
+    scanSoon();
+    return;
+  }
   if (href !== location.href) { scanSoon(); return; }
   if (!state?.settings.enabled || !state.rules.length) return;
   const changes = records.filter(record => record.type !== 'childList' ||
@@ -611,7 +628,7 @@ const observer = new MutationObserver(records => {
   else if (hasSelectors) scanSoon();
   drawSoon();
 });
-observer.observe(document.documentElement, {subtree: true, childList: true, attributes: true});
+observer.observe(document, {subtree: true, childList: true, attributes: true});
 for (const event of ['load', 'error']) {
   document.addEventListener(event, ({target}) => {
     if (target instanceof HTMLImageElement) mediaChanged();
@@ -632,10 +649,23 @@ const navigation = /** @type {Window & {navigation?: EventTarget}} */ (window).n
 navigation?.addEventListener('currententrychange', refreshAfterNavigation);
 window.addEventListener('popstate', refreshAfterNavigation);
 window.addEventListener('hashchange', refreshAfterNavigation);
-window.addEventListener('pageshow', event => { if (event.persisted) void refresh(); });
+window.addEventListener('pageshow', event => {
+  if (!event.persisted) return;
+  manualCheck = false;
+  void refresh();
+});
+document.addEventListener('prerenderingchange', () => void refresh());
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (sender.id !== chrome.runtime.id) return;
   if (message.type === 'library-changed') void refresh();
+  if (message.type === 'check-page') {
+    void refresh(true).then(() => respond(status()));
+    return true;
+  }
+  if (message.type === 'page-navigated') {
+    void refresh();
+    respond(true);
+  }
   if (message.type === 'view-settings' && state) {
     state.settings = message.settings;
     for (const image of visible) enqueue(image);

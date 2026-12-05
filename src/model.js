@@ -1,6 +1,6 @@
 export const DEFAULT_SETTINGS = {
   enabled: true, translated: true, opacity: 1, fit: 'stretch', interval: 30,
-  diagnostics: true
+  diagnostics: true, checkOnNavigation: true
 };
 export const FITS = ['stretch', 'contain', 'cover'];
 export const MAX_MANIFEST = 512 * 1024;

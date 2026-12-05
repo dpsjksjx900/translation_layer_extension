@@ -183,11 +183,20 @@ function identify(sender) {
     /^https?:\/\//.test(sender.url ?? '') && sender.documentId;
 }
 
-async function pageRules(sender) {
+function pageAddress(sender, address) {
+  const senderUrl = httpUrl(sender.url);
+  const url = address === undefined ? senderUrl : httpUrl(address);
+  if (url.origin !== senderUrl.origin) throw new Error('Page context changed');
+  return url;
+}
+
+async function pageRules(sender, url, manual) {
   const documentId = identify(sender);
-  const url = httpUrl(sender.url);
   if (!await chrome.permissions.contains({origins: [permissionPattern(url.href)]})) {
     throw new Error('Permanent website access is required');
+  }
+  if (!settings.checkOnNavigation && !manual) {
+    return {visit: null, settings, packages: 0, rules: [], checkPaused: true};
   }
   const visit = JSON.stringify([workerInstance, revision, url.href]);
   let entry = tickets.get(documentId);
@@ -422,9 +431,9 @@ async function extensionMessage(message) {
       return true;
     });
     case 'settings': return mutate(async () => {
-      const {enabled, translated, opacity, fit, interval, diagnostics} = message.patch;
+      const {enabled, translated, opacity, fit, interval, diagnostics, checkOnNavigation} = message.patch;
       const next = {...settings};
-      for (const [key, value] of Object.entries({enabled, translated, diagnostics})) {
+      for (const [key, value] of Object.entries({enabled, translated, diagnostics, checkOnNavigation})) {
         if (typeof value === 'boolean') next[key] = value;
       }
       if (Number.isFinite(opacity) && opacity >= 0 && opacity <= 1) next.opacity = opacity;
@@ -474,10 +483,11 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   (async () => {
     await ready;
     if (internal) return extensionMessage(message);
-    if (message.type === 'page-rules') return pageRules(sender);
-    if (!await chrome.permissions.contains({origins: [permissionPattern(sender.url)]})) throw new Error('Website access was removed');
+    const url = pageAddress(sender, message.url);
+    if (message.type === 'page-rules') return pageRules(sender, url, message.manual === true);
+    if (!await chrome.permissions.contains({origins: [permissionPattern(url.href)]})) throw new Error('Website access was removed');
     const ticket = tickets.get(sender.documentId);
-    if (!ticket || ticket.visit !== message.visit || ticket.url !== sender.url) throw new Error('Page context changed');
+    if (!ticket || ticket.visit !== message.visit || ticket.url !== url.href) throw new Error('Page context changed');
     if (message.type === 'layer') {
       const grant = ticket.grants.get(message.grant);
       if (!grant) throw new Error('Layer is unavailable on this page');
@@ -501,9 +511,23 @@ chrome.tabs.onRemoved.addListener(tabId => {
   for (const [id, ticket] of tickets) if (ticket.tabId === tabId) tickets.delete(id);
 });
 function navigation(details) {
-  if (details.frameId !== 0) return;
-  void chrome.tabs.sendMessage(details.tabId, {type: 'library-changed'}, {frameId: 0}).catch(() => {});
+  if (details.frameId !== 0 || details.documentLifecycle !== 'active') return;
+  void (async () => {
+    const target = {documentId: details.documentId};
+    try {
+      await chrome.tabs.sendMessage(details.tabId, {type: 'page-navigated'}, target);
+    } catch {
+      await ready;
+      if (!settings.checkOnNavigation) return;
+      if (!await chrome.permissions.contains({origins: [permissionPattern(details.url)]})) return;
+      await chrome.scripting.executeScript({
+        target: {tabId: details.tabId, documentIds: [details.documentId]}, files: ['page-entry.js']
+      });
+    }
+  })().catch(() => {});
 }
-chrome.webNavigation.onHistoryStateUpdated.addListener(navigation);
-chrome.webNavigation.onReferenceFragmentUpdated.addListener(navigation);
+const webPages = {url: [{schemes: ['http', 'https']}]};
+chrome.webNavigation.onCompleted.addListener(navigation, webPages);
+chrome.webNavigation.onHistoryStateUpdated.addListener(navigation, webPages);
+chrome.webNavigation.onReferenceFragmentUpdated.addListener(navigation, webPages);
 

@@ -144,10 +144,20 @@ try {
 
   // Seed origin-private test directories with the same FileSystemDirectoryHandle
   // interface used by the directory picker and persist their handles in IndexedDB.
+  const primary = JSON.parse(await readFile('examples/library-primary/nested/sample/translations.json', 'utf8'));
+  primary.targets = [
+    {id: 'demo', url: 'http://127.0.0.1:8765/'},
+    {id: 'viewer', urlPattern: 'http://127.0.0.1:8765/viewer.html*'},
+    {id: 'spa', url: 'http://127.0.0.1:8765/?demo-spa=1'}
+  ];
+  for (const pair of primary.pairs) pair.targets = ['demo', 'viewer'];
+  primary.pairs.push({...primary.pairs[0], targets: ['spa'], layer: 'caption-spa.png'});
+  const caption = await fixture('library-primary/nested/sample/caption-a.png');
   const inputs = [
     {name: 'Primary', files: {
-      'nested/sample/translations.json': await fixture('library-primary/nested/sample/translations.json'),
-      'nested/sample/caption-a.png': await fixture('library-primary/nested/sample/caption-a.png'),
+      'nested/sample/translations.json': Buffer.from(JSON.stringify(primary)).toString('base64'),
+      'nested/sample/caption-a.png': caption,
+      'nested/sample/caption-spa.png': caption,
       'nested/sample/unavailable.png': Buffer.from('malformed image').toString('base64')
     }},
     {name: 'Fallback', files: {
@@ -259,6 +269,22 @@ try {
   assert.equal(fallback.selected, 'caption-b.png');
   assert.equal(fallback.fallback, true);
   await waitUntil('partial contain canvas placement', async () => (await canvasStyles()).some(style => style.includes('object-fit: contain')));
+  const containedCanvas = async () => (await canvasStyles()).find(style => style.includes('object-fit: contain'));
+  const canvasSize = style => ['width', 'height'].map(property =>
+    parseFloat(style.match(new RegExp('(?:^|; )' + property + ': ([^;]+)'))?.[1]));
+  const unscaledCanvas = await containedCanvas();
+  const unscaledSize = canvasSize(unscaledCanvas);
+  await page("document.querySelector('#gallery img[src$=\"page-b.png\"]').style.transform = 'scale(0.8, 0.6)'");
+  await waitUntil('contain uses the same layout size after unequal scaling', async () => {
+    const style = await containedCanvas();
+    const scale = style?.match(/scale\(([^,]+), ([^)]+)\)/);
+    assert.ok(scale && Math.abs(Number(scale[1]) - 0.8) < 0.001 && Math.abs(Number(scale[2]) - 0.6) < 0.001, style);
+    assert.ok(canvasSize(style).every((value, index) => Math.abs(value - unscaledSize[index]) < 0.04), style);
+    return true;
+  });
+  await page("document.querySelector('#gallery img[src$=\"page-b.png\"]').style.removeProperty('transform')");
+  await waitUntil('contain returns to its original scale', async () =>
+    (await containedCanvas()) === unscaledCanvas);
   assert.match(fallback.candidates[0].reason, /invalid|corrupt/i);
   assert.equal(await hosts(), 1);
   assert.equal(await page(`(() => {
@@ -338,8 +364,11 @@ try {
   await cdp('Page.reload', {}, demo.sessionId);
   await waitUntil('persisted source after service-worker restart', async () => (await inspect())?.translated === 1);
 
-  const [beforeNavigation] = await canvases();
-  assert.ok(beforeNavigation);
+  let beforeNavigation;
+  await waitUntil('canvas before navigation', async () => {
+    [beforeNavigation] = await canvases();
+    return Boolean(beforeNavigation);
+  });
   await page(`(() => {
     const button = document.createElement('button');
     button.addEventListener('click', () => history.pushState({}, '', '/?demo-spa=1'));
@@ -347,13 +376,63 @@ try {
   })()`);
   await waitUntil('overlay rebuilt after same-document navigation', async () => {
     const [canvas] = await canvases();
-    return canvas && canvas.id !== beforeNavigation.id && (await inspect())?.translated === 1;
+    const status = await inspect();
+    return canvas && canvas.id !== beforeNavigation.id && status?.translated === 1 &&
+      status.results.some(result => result.selected === 'caption-spa.png');
   });
+  // Simulate a destination that missed automatic content-script injection.
+  await exec("chrome.scripting.unregisterContentScripts({ids: ['translation-page']})");
   await page("document.querySelector('.toolbar a[href=\"/viewer.html\"]').click()");
   await waitUntil('gallery viewer', async () => page("Boolean(document.querySelector('#viewer'))"));
   await page("document.querySelector('#open').click()");
   await waitUntil('overlay inside modal viewer', async () =>
     page("document.querySelector('dialog[open] [data-translation-layer-host]') !== null"));
+  await exec("import('./ui.js').then(({request}) => request('site-changed'))");
+
+  await page(`(async () => {
+    const image = new Image();
+    image.src = '/originals/page-a.png';
+    await image.decode();
+    image.width = 240;
+    const root = document.createElement('html');
+    const body = document.createElement('body');
+    root.append(body);
+    body.append(image);
+    const button = document.querySelector('dialog button');
+    button.addEventListener('click', event => {
+      event.preventDefault();
+      document.documentElement.replaceWith(root);
+    }, {once: true});
+    button.click();
+  })()`);
+  await waitUntil('overlay after in-place document replacement', async () =>
+    (await inspect())?.translated === 1);
+
+  await waitUntil('automatic check enabled in Settings by default', () =>
+    exec("document.querySelector('#preferences [name=checkOnNavigation]')?.checked"));
+  await exec(`(() => {
+    document.querySelector('#preferences [name=checkOnNavigation]').checked = false;
+    document.querySelector('#save').click();
+  })()`);
+  await waitUntil('automatic check setting saved', () =>
+    exec("chrome.storage.local.get('settings').then(({settings}) => settings?.checkOnNavigation === false)"));
+  await page("history.pushState({}, '', '/viewer.html?manual-check=1')");
+  await waitUntil('automatic check disabled after same-document navigation', async () => {
+    const status = await inspect();
+    return status?.checkPaused && status.matched === 0 && await hosts() === 0;
+  });
+  await exec(`(async () => {
+    const [tab] = await chrome.tabs.query({url: 'http://127.0.0.1/*'});
+    await chrome.tabs.sendMessage(tab.id, {type: 'check-page'}, {frameId: 0});
+  })()`);
+  await waitUntil('manual check while automatic checks are disabled', async () => (await inspect())?.translated === 1);
+  await cdp('Page.navigate', {url: 'http://127.0.0.1:8765/'}, demo.sessionId);
+  await waitUntil('automatic check disabled on a new document', async () => {
+    const status = await inspect();
+    return status?.checkPaused && status.matched === 0 && await hosts() === 0;
+  });
+  await set({checkOnNavigation: true});
+  await waitUntil('automatic check re-enabled', async () => (await inspect())?.translated === 1);
 
   await set({enabled: false});
   await waitUntil('overlays removed after disabling translations', async () => await hosts() === 0);

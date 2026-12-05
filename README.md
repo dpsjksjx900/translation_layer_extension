@@ -64,7 +64,11 @@ On Windows, run the development checks above, then package the release:
 npm run package
 ```
 
-The command builds a fresh extension and writes the versioned ZIP with the English and Korean user and package creation guides to `release/`. Running it again replaces the ZIP for the same version.
+The command builds a fresh extension and writes the ZIP with the English and Korean guides to `release/`. The default name is `universal-translation-layer-v<VERSION>.zip`. To choose the file name, pass it after `--`. The command adds `.zip` if omitted and replaces any existing ZIP with the same name.
+
+```sh
+npm run package -- "Universal Translation Layer v1.0.0.zip"
+```
 
 Create a GitHub release tagged `v<VERSION>`, using the version from `src/manifest.json`, and attach the ZIP from `release/`. The archive should contain `manifest.json` at its root. Use the synthetic packages under `examples/` for public demos. Include third-party translation packs only when you have permission to distribute them.
 

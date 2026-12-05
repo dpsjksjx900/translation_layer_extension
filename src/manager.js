@@ -211,7 +211,9 @@ function preferences() {
   form.replaceChildren();
   const {settings, origins} = data;
   for (const [key, label] of [
-    ['enabled', 'Enable translations'], ['translated', 'Show translated view'], ['diagnostics', 'Collect tab diagnostics']
+    ['enabled', 'Enable translations'], ['translated', 'Show translated view'],
+    ['checkOnNavigation', 'Automatically check new pages on allowed sites'],
+    ['diagnostics', 'Collect tab diagnostics']
   ]) {
     const input = element('input', undefined, {type: 'checkbox', name: key, checked: settings[key]});
     const wrapper = element('label', undefined, {className: 'toggle'});
@@ -292,6 +294,7 @@ $('#save').onclick = () => {
   const fields = form.elements;
   void update(() => request('settings', {patch: {
     enabled: fields.enabled.checked, translated: fields.translated.checked, diagnostics: fields.diagnostics.checked,
+    checkOnNavigation: fields.checkOnNavigation.checked,
     fit: fields.fit.value, opacity: fields.opacity.valueAsNumber / 100,
     interval: fields.interval.valueAsNumber
   }}));

@@ -12,6 +12,9 @@ async function display() {
   const {pattern, permitted} = details;
   if (!pattern) $('#availability').textContent = 'This page cannot be translated';
   else if (!page && !permitted) $('#availability').textContent = 'Site access is off';
+  else if (page?.checkPaused || (!page && !details.settings.checkOnNavigation)) {
+    $('#availability').textContent = 'Automatic page checks are off. Use Rescan to check this page.';
+  }
   else if (!page) $('#availability').textContent = 'Waiting for page access';
   else $('#availability').textContent = page.available
     ? page.available + (page.available === 1 ? ' matching package' : ' matching packages')
@@ -57,7 +60,7 @@ $('#refresh').onclick = async () => {
   try {
     const refreshError = await request('refresh').then(() => undefined, error => error);
     await request('inject', {tabId: tab.id});
-    await chrome.tabs.sendMessage(tab.id, {type: 'library-changed'}, {frameId: 0}).catch(() => {});
+    await chrome.tabs.sendMessage(tab.id, {type: 'check-page'}, {frameId: 0});
     await display();
     if (refreshError) showError(refreshError);
   } catch (error) { showError(error); }
