@@ -46,6 +46,6 @@ Add one entry to `pairs` for each original image. Set `layer` to the path relati
 1. In **Open manager → Sources → Add local folder**, select `my-translation`.
 2. Open the target page, grant **Allow on this site**, and turn on **Show translated view**. Check alignment at different window sizes.
 3. If the layer is missing, check **Library** and **Conflict inspector**. If it is offset or cropped, preview it in **Alignment tool** and paste the exported settings into the affected entry's `transform`. Refresh the source after changes.
-4. When ready, zip the package folder or its contents. Keep the manifest and image paths together. Use a single unencrypted ZIP up to 256 MiB and test it with **Add ZIP file** before sharing.
+4. When ready, zip the package folder or its contents. Keep the manifest and image paths together. Use a single unencrypted ZIP up to 2 GiB and test it with **Add ZIP file** before sharing.
 
 See the [user guide](user-guide.md) for installation and source management.

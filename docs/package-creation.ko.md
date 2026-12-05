@@ -46,6 +46,6 @@ my-translation/
 1. **Open manager → Sources → Add local folder**에서 `my-translation` 폴더를 선택합니다.
 2. 대상 페이지를 열고 **Allow on this site**로 권한을 허용한 뒤 **Show translated view**를 켭니다. 창 크기를 바꿔 가며 번역 위치를 확인합니다.
 3. 레이어가 보이지 않으면 **Library**와 **Conflict inspector**를 확인합니다. 위치가 어긋나거나 잘리면 **Alignment tool**에서 미리 보고 내보낸 설정을 해당 항목의 `transform`에 붙여 넣습니다. 수정 후 소스를 새로 고칩니다.
-4. 패키지 폴더 또는 그 안의 파일을 ZIP으로 압축합니다. 매니페스트와 레이어의 상대 경로를 유지하세요. 256 MiB 이하의 암호화되지 않은 단일 ZIP으로 만들고, 공유 전에 **Add ZIP file**로 테스트합니다.
+4. 패키지 폴더 또는 그 안의 파일을 ZIP으로 압축합니다. 매니페스트와 레이어의 상대 경로를 유지하세요. 2 GiB 이하의 암호화되지 않은 단일 ZIP으로 만들고, 공유 전에 **Add ZIP file**로 테스트합니다.
 
 설치와 소스 관리 방법은 [한국어 사용자 가이드](user-guide.ko.md)를 참고하세요.

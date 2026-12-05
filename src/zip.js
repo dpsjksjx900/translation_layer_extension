@@ -1,6 +1,6 @@
 import {safePart} from './model.js';
 
-export const MAX_ZIP = 256 * 1024 * 1024;
+export const MAX_ZIP = 2 * 1024 * 1024 * 1024;
 const invalid = () => new Error('Invalid, split, or ZIP64 archive');
 const utf8 = new TextDecoder('utf-8', {fatal: true});
 const crcTable = Uint32Array.from({length: 256}, (_, value) => {
