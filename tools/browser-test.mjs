@@ -206,6 +206,20 @@ try {
   await waitUntil('primary overlay', async () => (await inspect())?.translated === 1);
   assert.equal(await hosts(), 1);
   await waitUntil('stretch canvas placement', async () => (await canvasStyles()).some(style => style.includes('object-fit: fill')));
+  assert.deepEqual(await page(`(() => {
+    const image = document.querySelector('#first');
+    const host = document.querySelector('[data-translation-layer-host]');
+    const previousHeight = document.body.style.minHeight;
+    document.body.style.minHeight = '200vh';
+    const distance = () => image.getBoundingClientRect().top - host.getBoundingClientRect().top;
+    const before = distance();
+    window.scrollBy({top: 40, behavior: 'instant'});
+    // Measure before a scroll event or animation frame can reposition the overlay.
+    const result = {scrollY: window.scrollY, aligned: Math.abs(distance() - before) < 0.5};
+    window.scrollTo({top: 0, behavior: 'instant'});
+    document.body.style.minHeight = previousHeight;
+    return result;
+  })()`), {scrollY: 40, aligned: true});
   await page("document.querySelector('#first').style.opacity = '0'");
   await waitUntil('overlay hidden with its original', async () => (await inspect())?.translated === 0);
   await page("document.querySelector('#first').style.opacity = '0.4'");

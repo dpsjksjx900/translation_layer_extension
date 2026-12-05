@@ -330,17 +330,20 @@ function overlayRoot(image) {
   return document.documentElement;
 }
 
-function hostFor(root) {
-  if (!hosts.has(root)) {
+function hostFor(key) {
+  const scrollsWithDocument = key === document;
+  const root = scrollsWithDocument ? document.documentElement : key;
+  if (!hosts.has(key)) {
     const element = document.createElement('div');
     element.setAttribute('data-translation-layer-host', '');
     element.setAttribute('aria-hidden', 'true');
-    element.style.cssText = 'all:initial!important;position:fixed!important;inset:0!important;display:block!important;pointer-events:none!important;z-index:2147483647!important;';
+    element.style.cssText = 'all:initial!important;position:' + (scrollsWithDocument ? 'absolute' : 'fixed') +
+      '!important;inset:0!important;display:block!important;pointer-events:none!important;z-index:2147483647!important;';
     overlayElements.add(element);
     const shadow = element.attachShadow({mode: 'closed'});
-    hosts.set(root, {element, shadow});
+    hosts.set(key, {element, shadow, root});
   }
-  const host = hosts.get(root);
+  const host = hosts.get(key);
   if (host.element.parentNode !== root) root.append(host.element);
   return host;
 }
@@ -405,8 +408,10 @@ function imageGeometry(image, blockers) {
   const original = objectRect(box, {width: image.naturalWidth, height: image.naturalHeight},
     css.objectFit, css.objectPosition, [scaleX, scaleY]);
   let clip = intersect(box, original);
+  let viewportPositioned = false;
   for (let node = image; node; node = node.parentElement) {
     const style = node === image ? css : getComputedStyle(node);
+    if (style.position === 'fixed' || style.position === 'sticky') viewportPositioned = true;
     // A fully hidden original should not show a translation during a page fade.
     if (Number(style.opacity) === 0) return null;
     // Rotated, reflected and perspective ancestors need a full CSS transform mapping.
@@ -432,7 +437,7 @@ function imageGeometry(image, blockers) {
   }
   const uncovered = uncoveredAreas(image, clip, blockers);
   if (uncovered && !uncovered.length) return null;
-  return {original, clip, uncovered, radius: css.borderRadius};
+  return {original, clip, uncovered, viewportPositioned, radius: css.borderRadius};
 }
 
 function place(element, rect) {
@@ -452,8 +457,11 @@ function draw() {
       layouts.push({record});
       continue;
     }
-    layouts.push({record, root, geometry});
-    roots.set(root, undefined);
+    // Let the browser scroll ordinary page overlays together with their originals.
+    const key = root === document.documentElement && !document.fullscreenElement && !geometry.viewportPositioned
+      ? document : root;
+    layouts.push({record, key, geometry});
+    roots.set(key, undefined);
   }
   for (const root of roots.keys()) hostFor(root);
   for (const root of roots.keys()) {
@@ -463,13 +471,13 @@ function draw() {
       sx: rect.width / (host.element.offsetWidth || rect.width || 1),
       sy: rect.height / (host.element.offsetHeight || rect.height || 1)});
   }
-  for (const {record, root, geometry} of layouts) {
+  for (const {record, key, geometry} of layouts) {
     const {clip, canvas, candidate} = record;
     if (!geometry) {
       clip.hidden = true;
       continue;
     }
-    const {host, rect, sx, sy} = roots.get(root);
+    const {host, rect, sx, sy} = roots.get(key);
     if (clip.parentNode !== host.shadow) host.shadow.append(clip);
     clip.hidden = false;
     place(clip, {x: (geometry.clip.x - rect.x) / sx, y: (geometry.clip.y - rect.y) / sy,
@@ -488,10 +496,10 @@ function draw() {
     canvas.style.transform = 'rotate(' + (transform.rotation ?? 0) + 'deg)';
     canvas.style.opacity = (transform.opacity ?? 1) * state.settings.opacity;
   }
-  for (const [root, host] of hosts) {
-    if (!root.isConnected || (!roots.has(root) && !host.shadow.childNodes.length)) {
+  for (const [key, host] of hosts) {
+    if (!host.root.isConnected || (!roots.has(key) && !host.shadow.childNodes.length)) {
       host.element.remove();
-      hosts.delete(root);
+      hosts.delete(key);
     }
   }
 }
