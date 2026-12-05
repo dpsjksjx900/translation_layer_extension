@@ -1,42 +1,52 @@
 # Universal Translation Layer
 
-Universal Translation Layer is a Chrome Manifest V3 extension that displays transparent PNG and WebP translations over images already rendered by a website. You can combine local folders and ZIP archives in one library and set their priority.
+A Chrome extension that displays translated text and artwork over website images using transparent PNG or WebP layers from local folders and ZIP archives.
 
-## Install from GitHub Releases
+## Install
 
-[English user guide](docs/user-guide.md) · [한국어 사용자 가이드](docs/user-guide.ko.md)
+1. Download `universal-translation-layer-v<VERSION>.zip` from the project's [GitHub Releases](https://github.com/dpsjksjx900/translation_layer_extension/releases) and extract it to a folder you can keep.
+2. In Chrome 120 or later, open `chrome://extensions` and enable **Developer mode**.
+3. Click **Load unpacked** and select the extracted folder containing `manifest.json`.
 
-[Create a translation package](docs/package-creation.md) · [번역 패키지 제작 가이드](docs/package-creation.ko.md)
+## Use a translation package
 
-1. Download the `universal-translation-layer-v<VERSION>.zip` asset from **Releases** and extract it to a folder you intend to keep.
-2. Open `chrome://extensions` in Chrome 120 or later and enable **Developer mode**.
-3. Choose **Load unpacked** and select the extracted folder containing `manifest.json`.
+1. Open the extension popup and choose **Open manager**.
+2. Under **Sources**, add a local folder containing a package or drop in a ZIP archive. A package contains `translations.json` and the PNG or WebP layers it references.
+3. Visit a website covered by the package. Open the extension popup and choose **Allow on this site**.
 
-## Try the local demo from source
+Put your preferred source at the top of **Sources**. If it lacks a usable layer for an image, the extension can fall back to a lower-priority source. Sources sync every 30 minutes by default, and you can refresh them manually after editing a package.
 
-1. Open `chrome://extensions` in Chrome 120 or later and turn on **Developer mode**.
-2. Choose **Load unpacked** and select this project's `dist` directory. The unpacked build is ready to use. If working from a source-only checkout, run `npm run build` to generate it.
-3. Run `npm run demo`, then open [the local demo](http://127.0.0.1:8765/).
-4. From the extension popup, choose **Open manager**. Under **Sources**, add `examples/library-primary` followed by `examples/library-fallback`. The primary library deliberately lacks its second layer.
-5. Back on the demo tab, open the extension popup and select **Allow on this site**. The first image gets a caption. Choose **Insert second image** to see automatic matching and fallback. Try changing the source order or switching **Show translated view** off and on.
+Use **Conflict inspector** to see which layer was selected and why other candidates were rejected. Use **Alignment tool** to preview a layer over a local image and export its positioning settings.
 
-The [example folders](examples/) contain only synthetic artwork and translation assets. To regenerate the images, use `node tools/fixtures.mjs`.
+## Documentation
 
-## Manage subscriptions
+| Topic | English | 한국어 |
+| --- | --- | --- |
+| Install and use the extension | [User guide](docs/user-guide.md) | [사용자 가이드](docs/user-guide.ko.md) |
+| Create a translation package | [Package creation guide](docs/package-creation.md) | [번역 패키지 제작 가이드](docs/package-creation.ko.md) |
 
-- **Add a source.** In **Sources**, choose **Add local folder** for a package or its parent folder. Drop a ZIP archive onto **Sources** or select it with **Add ZIP file**. Folder sources discover packages and ZIPs in subfolders automatically. ZIPs can contain a package at the root, a wrapper directory, or several packages.
-- **Prepare a ZIP.** Keep each `translations.json` together with its package-relative PNG or WebP files. Use a single, unencrypted ZIP up to 2 GiB with stored or Deflate entries and UTF-8 paths. Split ZIPs, ZIP64, and archives inside archives are unsupported.
-- **Set priority.** Drag a source by its handle or use **Move up** and **Move down**. The top source has highest priority. An image may fall back to the next source when the preferred source has no valid layer for that image. Packages with higher `priority` values win ties within a source. Two valid candidates at the same precedence suppress that image's overlay.
-- **Sync changes.** The default auto-sync interval is 30 minutes. Set an override per source, refresh an individual source, or use **Refresh all**. Auto-sync uses Chrome alarms and also considers stale relevant sources on page visits. Enabled sources are checked on Chrome startup. Successful rescans update open pages when mappings or assets change.
-- **Publish an update.** Add a folder with `translations.json` and its translation layers to an existing registered library. Edit or replace files in place as needed. Subscribers receive changes at the next successful sync. They can also request a refresh from the popup or manager.
-- **Inspect a result.** Launch the manager from the page's popup to preselect that tab in **Conflict inspector**. Expand a result to see its selected layer, rejected candidates, and fallback. **Library** lists manifest errors and assets that cannot be located, read, or identified unambiguously.
-- **Adjust a layer.** In **Alignment tool**, select local originals and translation layers for the preview. Adjust normalized geometry, rotation, fit, and opacity, then copy or export the transform JSON. Paste it under a pair's `transform` in its manifest.
+See the [manifest reference](docs/authoring.md), [JSON Schema](translations.schema.json), and [troubleshooting guide](docs/troubleshooting.md) for package format, validation, and site compatibility.
 
-Website access is opt-in per protocol and hostname. You can grant it in the popup or add and remove sites under **Settings → Website permissions**. A grant applies to that hostname across ports. Manifest targets still match the precise configured origin, including a non-default port.
+## Try the local demo
 
-## Development and verification
+With Node.js 22.15 or later installed, run these commands from the repository root.
 
-Node.js 22.15 or later is required for the fixture generator and test runner. There are no extension runtime dependencies.
+```sh
+npm ci
+npm run build
+npm run demo
+```
+
+1. Load `dist/` as an unpacked extension using the installation steps above.
+2. Open the [local demo](http://127.0.0.1:8765/).
+3. In the extension manager, add `examples/library-primary` and `examples/library-fallback` in that order.
+4. Return to the demo tab and choose **Allow on this site** in the extension popup. The first image shows a caption from the primary source. Click **Insert second image** to see a caption from the fallback source.
+
+The [example packages](examples/) use synthetic artwork. Run `node tools/fixtures.mjs` to regenerate the images.
+
+## Development
+
+The extension has no runtime dependencies. The build writes the unpacked extension to `dist/`.
 
 ```sh
 npm ci
@@ -47,32 +57,14 @@ npm test
 npm run test:chrome
 ```
 
-- The build copies native extension modules and bundles the page script for Chrome's isolated world. `dist/manifest.json` is the installable entry point.
-- `npm run check` performs syntax and build contract checks. `npm run typecheck` statically checks JavaScript with the TypeScript compiler.
-- Tests use synthetic images, ZIP archives, and fake source trees.
-- The Chrome test uses a disposable profile, loads the production extension, and checks its manager. An isolated localhost-only variant exercises rendering in Headless Chrome, where the optional website permission dialog requires interaction. Browser tests write synthetic fixture directories into origin-private storage to exercise real directory handles and IndexedDB without a native folder dialog. Set `CHROME_BIN` if Chrome is installed at a different path.
-- Chrome-specific behavior follows the official [File System Access API](https://developer.chrome.com/docs/capabilities/web-apis/file-system-access), [scripting reference](https://developer.chrome.com/docs/extensions/reference/api/scripting), and [alarms reference](https://developer.chrome.com/docs/extensions/reference/api/alarms).
-- For a live smoke test, run the installation steps above using the real folder picker and website access prompt. Add a package, modify an image, then remove the package and refresh. Check that denying folder access removes the source’s layers after the next refresh.
+The Chrome tests use a disposable profile and synthetic fixtures. Set `CHROME_BIN` if Chrome is installed at a custom path. To verify the native folder picker and website permission prompt, run the local demo in Chrome and grant access through the extension popup.
 
-Main modules are in [src](src/). The [authoring guide](docs/authoring.md) documents the manifest, and the [JSON Schema](translations.schema.json) supports editor validation. See [troubleshooting and limitations](docs/troubleshooting.md) for details on access, automatic sync, and site compatibility.
+### Package a release
 
-## Package a GitHub release
+On Windows, run `npm run package` after the development checks. It builds the extension and writes `release/universal-translation-layer-v<VERSION>.zip` with the English and Korean guides and `manifest.json` at the archive root. To override the filename, pass it after `--`. Packaging replaces an existing ZIP with the same name.
 
-On Windows, run the development checks above, then package the release:
-
-```sh
-npm run package
-```
-
-The command builds a fresh extension and writes the ZIP with the English and Korean guides to `release/`. The default name is `universal-translation-layer-v<VERSION>.zip`. To choose the file name, pass it after `--`. The command adds `.zip` if omitted and replaces any existing ZIP with the same name.
-
-```sh
-npm run package -- "Universal Translation Layer v1.0.0.zip"
-```
-
-Create a GitHub release tagged `v<VERSION>`, using the version from `src/manifest.json`, and attach the ZIP from `release/`. The archive should contain `manifest.json` at its root. Use the synthetic packages under `examples/` for public demos. Include third-party translation packs only when you have permission to distribute them.
+Create a GitHub release tagged `v<VERSION>`, using the version in [src/manifest.json](src/manifest.json), and attach the generated ZIP.
 
 ## Privacy and rights
 
-The extension neither fetches nor copies original website images. It uses image metadata already visible to the page and draws independent translation layers in non-interactive overlays. Diagnostics stay in the tab. Alignment uses local preview files and exports only transformation JSON. There is no telemetry. Translation packages supply data and raster images and cannot run scripts. Distributing translation layers may still require the original copyright holder's permission.
-
+Website access is opt-in by protocol and hostname. The extension uses image metadata available on the page and draws a separate overlay. Original images stay on the page, diagnostics stay in the tab, and the extension collects no telemetry. Translation packages contain data and raster images. Distribute translation layers only if you have the necessary rights.
