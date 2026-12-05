@@ -6,6 +6,8 @@ Universal Translation Layer is a Chrome Manifest V3 extension that displays tran
 
 [English user guide](docs/user-guide.md) · [한국어 사용자 가이드](docs/user-guide.ko.md)
 
+[Create a translation package](docs/package-creation.md) · [번역 패키지 제작 가이드](docs/package-creation.ko.md)
+
 1. Download the `universal-translation-layer-v<VERSION>.zip` asset from **Releases** and extract it to a folder you intend to keep.
 2. Open `chrome://extensions` in Chrome 120 or later and enable **Developer mode**.
 3. Choose **Load unpacked** and select the extracted folder containing `manifest.json`.
@@ -62,7 +64,7 @@ On Windows, run the development checks above, then package the release:
 npm run package
 ```
 
-The command builds a fresh extension and writes the versioned ZIP with both user guides to `release/`. Running it again replaces the ZIP for the same version.
+The command builds a fresh extension and writes the versioned ZIP with the English and Korean user and package creation guides to `release/`. Running it again replaces the ZIP for the same version.
 
 Create a GitHub release tagged `v<VERSION>`, using the version from `src/manifest.json`, and attach the ZIP from `release/`. The archive should contain `manifest.json` at its root. Use the synthetic packages under `examples/` for public demos. Include third-party translation packs only when you have permission to distribute them.
 

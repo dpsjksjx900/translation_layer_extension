@@ -15,6 +15,8 @@ try {
     $files = @(Get-ChildItem -LiteralPath $build -File | Select-Object -ExpandProperty FullName)
     $files += Join-Path $root 'docs/user-guide.md'
     $files += Join-Path $root 'docs/user-guide.ko.md'
+    $files += Join-Path $root 'docs/package-creation.md'
+    $files += Join-Path $root 'docs/package-creation.ko.md'
     $archive = Join-Path $staging $name
     Compress-Archive -LiteralPath $files -DestinationPath $archive
     $destination = Join-Path $output $name
