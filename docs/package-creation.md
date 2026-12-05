@@ -8,19 +8,18 @@ A package contains a UTF-8 `translations.json` manifest and one or more PNG or W
 
 Use an original image you are authorized to use as an alignment reference in your image editor. Start with a transparent canvas with the original image's dimensions. Draw the translated text and any backing needed to cover the original text. Hide the reference before exporting so the rest of the layer stays transparent.
 
-Save the export as `layers/page-01.en.png` inside your package folder. Each layer must be at most 12 MiB and 24 million pixels.
+Export the translation layer as PNG or WebP to your preferred working location. Each layer must be at most 12 MiB and 24 million pixels.
 
 ## 2. Map the layer to the original
 
 Copy the URL of the page where the image is displayed. In Chrome DevTools, inspect the image, select its `<img>` element in **Elements**, and evaluate `$0.currentSrc` in **Console** after the image loads. Use the returned image URL in `original.url`.
 
-Create this folder structure:
+When assembling the package, put the translation layers alongside `translations.json` or organize them in subfolders of your choice. This example puts both files in the same folder.
 
 ```text
 my-translation/
   translations.json
-  layers/
-    page-01.en.png
+  page-01.en.png
 ```
 
 Save the following as `translations.json`, replacing the two example URLs with your page and image URLs:
@@ -34,13 +33,13 @@ Save the following as `translations.json`, replacing the two example URLs with y
   "pairs": [
     {
       "original": {"url": "https://cdn.example.com/works/123/page-01.jpg"},
-      "layer": "layers/page-01.en.png"
+      "layer": "page-01.en.png"
     }
   ]
 }
 ```
 
-Add one entry to `pairs` for each original image. Layer paths are relative to `translations.json` and use forward slashes.
+Add one entry to `pairs` for each original image. Set `layer` to the path relative to `translations.json`. For example, if the layer is in a `layers` subfolder, use `layers/page-01.en.png`.
 
 ## 3. Test and package it
 

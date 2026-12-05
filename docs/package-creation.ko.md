@@ -8,19 +8,18 @@
 
 사용 권한이 있는 원본 이미지를 이미지 편집기에서 위치를 맞추기 위한 참고로 불러옵니다. 원본과 같은 크기의 투명 캔버스에 번역문을 배치하고, 원문을 가려야 할 곳에만 배경을 넣습니다. 내보내기 전에 참고용 원본을 숨겨 나머지 영역이 투명하게 남도록 합니다.
 
-패키지 폴더 안에 `layers/page-01.ko.png`로 저장합니다. 레이어 한 장의 한도는 12 MiB 및 2,400만 픽셀입니다.
+번역 레이어를 PNG 또는 WebP로 원하는 작업 위치에 내보냅니다. 레이어 한 장의 한도는 12 MiB 및 2,400만 픽셀입니다.
 
 ## 2. 원본 이미지와 번역 레이어 연결하기
 
 이미지가 표시되는 웹페이지 주소를 복사합니다. Chrome 개발자 도구의 **Elements**에서 해당 이미지의 `<img>` 요소를 선택한 뒤, 이미지가 로드되면 **Console**에서 `$0.currentSrc`를 실행합니다. 반환된 이미지 주소를 `original.url`에 넣습니다.
 
-다음과 같이 폴더를 구성합니다.
+패키지를 구성할 때 번역 레이어를 `translations.json`과 같은 폴더에 두거나, 원하는 하위 폴더에 정리합니다. 아래 예시는 같은 폴더에 두는 경우입니다.
 
 ```text
 my-translation/
   translations.json
-  layers/
-    page-01.ko.png
+  page-01.ko.png
 ```
 
 아래 내용을 `translations.json`으로 저장하고 예시 주소 두 개를 실제 웹페이지와 이미지 주소로 바꿉니다.
@@ -34,13 +33,13 @@ my-translation/
   "pairs": [
     {
       "original": {"url": "https://cdn.example.com/works/123/page-01.jpg"},
-      "layer": "layers/page-01.ko.png"
+      "layer": "page-01.ko.png"
     }
   ]
 }
 ```
 
-원본 이미지마다 `pairs`에 항목을 하나씩 추가합니다. 레이어 경로는 `translations.json` 기준 상대 경로로 적고 폴더 구분에 슬래시(`/`)를 사용합니다.
+원본 이미지마다 `pairs`에 항목을 하나씩 추가합니다. `layer`에는 `translations.json` 기준 상대 경로를 적습니다. 예를 들어 레이어를 `layers` 하위 폴더에 뒀다면 `layers/page-01.ko.png`로 적습니다.
 
 ## 3. 테스트하고 ZIP으로 묶기
 

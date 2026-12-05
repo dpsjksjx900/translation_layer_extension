@@ -16,25 +16,26 @@
   </div></header>
   <main class="shell">
     <p id="notice" role="status"></p>
-    <section id="library" class="panel">
-      <div class="section-title"><h2>Library</h2><span id="library-count"></span></div>
+    <details id="library" class="panel" open>
+      <summary class="panel-summary"><h2>Library</h2> <span id="library-count"></span></summary>
       <div class="toolbar">
         <input id="search" type="search" placeholder="Search packages" aria-label="Search packages">
         <select id="filter" aria-label="Filter packages"><option value="">All packages</option><option value="enabled">Enabled</option><option value="disabled">Disabled</option><option value="errors">With errors</option></select>
         <select id="language" aria-label="Filter by language"><option value="">All languages</option></select>
       </div>
       <div id="packages"></div><div id="pagination" class="toolbar"></div>
-    </section>
-    <section id="sources" class="panel">
-      <div class="section-title"><h2>Sources</h2><button id="refresh-all" type="button">Refresh all</button></div>
+    </details>
+    <details id="sources" class="panel" open>
+      <summary class="panel-summary"><h2>Sources</h2></summary>
       <div class="toolbar">
         <button type="button" id="add-local" class="primary">Add local folder</button>
         <button type="button" id="add-zip">Add ZIP file</button>
+        <button id="refresh-all" type="button">Refresh all</button>
       </div>
       <p id="zip-drop-hint" class="muted">Drop a ZIP file here to add it as a source.</p>
       <p class="muted">Sources are listed from highest to lowest priority.</p>
       <ol id="source-list"></ol>
-    </section>
+    </details>
     <section id="alignment" class="panel">
       <h2>Alignment tool</h2>
       <p class="muted">Choose a local original for preview. The original stays on your device.</p>

@@ -29,6 +29,4 @@ Universal Translation Layer는 사용자가 허용한 사이트에서 원본 이
 2. **Library**에서 패키지 오류를 확인합니다. Chrome이 폴더 접근 권한을 다시 요청하면 **Reconnect**를 누릅니다. 폴더를 옮겼다면 **Replace folder**로 새 위치를 선택합니다.
 3. 문제가 발생한 탭의 팝업에서 **Open manager**를 누르고 **Conflict inspector**를 확인합니다. 패키지가 현재 페이지와 로드된 이미지에 모두 일치해야 합니다. 캔버스나 iframe으로 이미지를 표시하는 뷰어는 일반 지원 범위에서 벗어납니다.
 
-다른 사람의 작품을 번역한 패키지를 공유하려면 배포 허락을 확인하세요.
-
 직접 만들려면 [번역 패키지 제작 가이드](package-creation.ko.md)를 참고하세요.

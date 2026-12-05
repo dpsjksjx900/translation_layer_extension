@@ -29,6 +29,4 @@ Universal Translation Layer displays local translation images over matching imag
 2. Check **Library** for package errors. Use **Reconnect** if Chrome requests folder access again, or **Replace folder** if the folder moved.
 3. From the affected tab's popup, choose **Open manager** and check **Conflict inspector**. The package must match both the page and the loaded image. Canvas-based and iframe readers are outside generic coverage.
 
-Check distribution rights before sharing a third-party translation package.
-
 To make your own package, follow the [translation package creation guide](package-creation.md).

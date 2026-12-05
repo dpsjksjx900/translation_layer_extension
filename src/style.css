@@ -48,6 +48,9 @@ nav a { text-decoration-thickness: 1px; text-underline-offset: 3px; }
 main.shell { padding-block: .65rem 2rem; }
 .panel { margin-bottom: 1rem; border: 1px solid var(--line); border-radius: .85rem; background: var(--paper); padding: clamp(.7rem, 2vw, 1.25rem); }
 .panel p, .panel li, pre { overflow-wrap: anywhere; }
+.panel-summary { cursor: pointer; }
+.panel-summary h2 { display: inline; }
+#library-count { margin-inline-start: .55rem; }
 .item { padding: .65rem 0; border-top: 1px solid var(--line); }
 .item summary { cursor: pointer; color: var(--accent); }
 .item summary + * { margin-top: .25rem; }
