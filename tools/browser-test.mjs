@@ -206,6 +206,28 @@ try {
   await waitUntil('primary overlay', async () => (await inspect())?.translated === 1);
   assert.equal(await hosts(), 1);
   await waitUntil('stretch canvas placement', async () => (await canvasStyles()).some(style => style.includes('object-fit: fill')));
+  const smallImage = await page(`(() => {
+    const image = document.querySelector('#first');
+    const host = document.querySelector('[data-translation-layer-host]');
+    Object.assign(image.style, {
+      width: '20.5px', height: '8px', boxSizing: 'border-box', padding: '1px', borderWidth: '1px',
+      objectPosition: 'left 4px top 0px', transform: 'scale(1.25, 1.5)'
+    });
+    const bounds = image.getBoundingClientRect();
+    const origin = host.getBoundingClientRect();
+    return {left: bounds.left - origin.left + 6 * 1.25, top: bounds.top - origin.top + 2 * 1.5,
+      width: 4 * image.naturalWidth / image.naturalHeight * 1.25, height: 4 * 1.5};
+  })()`);
+  await waitUntil('fractional image overlay placement', async () => {
+    const [style] = await canvasStyles({clip: true});
+    return style && Object.entries(smallImage).every(([property, expected]) => {
+      const actual = parseFloat(style.match(new RegExp('(?:^|; )' + property + ': ([^;]+)'))?.[1]);
+      return Math.abs(actual - expected) < 0.04;
+    });
+  });
+  await page("document.querySelector('#first').removeAttribute('style')");
+  await waitUntil('restored image overlay placement', async () => (await canvasStyles({clip: true}))
+    .some(style => parseFloat(style.match(/(?:^|; )width: ([^;]+)/)?.[1]) > 100));
   assert.deepEqual(await page(`(() => {
     const image = document.querySelector('#first');
     const host = document.querySelector('[data-translation-layer-host]');
@@ -316,9 +338,18 @@ try {
   await cdp('Page.reload', {}, demo.sessionId);
   await waitUntil('persisted source after service-worker restart', async () => (await inspect())?.translated === 1);
 
-  await page("history.pushState({}, '', '/?demo-spa=1')");
-  await waitUntil('SPA navigation', async () => (await inspect())?.translated === 1);
-  await cdp('Page.navigate', {url: 'http://127.0.0.1:8765/viewer.html'}, demo.sessionId);
+  const [beforeNavigation] = await canvases();
+  assert.ok(beforeNavigation);
+  await page(`(() => {
+    const button = document.createElement('button');
+    button.addEventListener('click', () => history.pushState({}, '', '/?demo-spa=1'));
+    button.click();
+  })()`);
+  await waitUntil('overlay rebuilt after same-document navigation', async () => {
+    const [canvas] = await canvases();
+    return canvas && canvas.id !== beforeNavigation.id && (await inspect())?.translated === 1;
+  });
+  await page("document.querySelector('.toolbar a[href=\"/viewer.html\"]').click()");
   await waitUntil('gallery viewer', async () => page("Boolean(document.querySelector('#viewer'))"));
   await page("document.querySelector('#open').click()");
   await waitUntil('overlay inside modal viewer', async () =>

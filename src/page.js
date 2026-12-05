@@ -397,14 +397,19 @@ function imageGeometry(image, blockers) {
   const rect = image.getBoundingClientRect();
   if (rect.right <= 0 || rect.bottom <= 0 || rect.left >= innerWidth || rect.top >= innerHeight) return null;
   const css = getComputedStyle(image);
-  const {offsetWidth, offsetHeight} = image;
-  if (!offsetWidth || !offsetHeight || css.visibility !== 'visible' || !rect.width || !rect.height) return null;
-  const scaleX = rect.width / offsetWidth, scaleY = rect.height / offsetHeight;
-  const left = (parseFloat(css.paddingLeft) + parseFloat(css.borderLeftWidth)) * scaleX;
-  const right = (parseFloat(css.paddingRight) + parseFloat(css.borderRightWidth)) * scaleX;
-  const top = (parseFloat(css.paddingTop) + parseFloat(css.borderTopWidth)) * scaleY;
-  const bottom = (parseFloat(css.paddingBottom) + parseFloat(css.borderBottomWidth)) * scaleY;
-  const box = {x: rect.x + left, y: rect.y + top, width: rect.width - left - right, height: rect.height - top - bottom};
+  if (css.visibility !== 'visible' || !rect.width || !rect.height) return null;
+  const left = parseFloat(css.paddingLeft) + parseFloat(css.borderLeftWidth);
+  const right = parseFloat(css.paddingRight) + parseFloat(css.borderRightWidth);
+  const top = parseFloat(css.paddingTop) + parseFloat(css.borderTopWidth);
+  const bottom = parseFloat(css.paddingBottom) + parseFloat(css.borderBottomWidth);
+  // Preserve fractional layout dimensions when measuring viewport scale.
+  const borderBox = css.boxSizing === 'border-box';
+  const width = parseFloat(css.width) + (borderBox ? 0 : left + right);
+  const height = parseFloat(css.height) + (borderBox ? 0 : top + bottom);
+  if (!width || !height) return null;
+  const scaleX = rect.width / width, scaleY = rect.height / height;
+  const box = {x: rect.x + left * scaleX, y: rect.y + top * scaleY,
+    width: (width - left - right) * scaleX, height: (height - top - bottom) * scaleY};
   const original = objectRect(box, {width: image.naturalWidth, height: image.naturalHeight},
     css.objectFit, css.objectPosition, [scaleX, scaleY]);
   let clip = intersect(box, original);
@@ -544,8 +549,9 @@ function status() {
 let refreshToken = 0;
 async function refresh() {
   const token = ++refreshToken;
-  if (href !== location.href) {
-    href = location.href;
+  const requestedUrl = location.href;
+  if (href !== requestedUrl) {
+    href = requestedUrl;
     generation++;
     reset();
     state = undefined;
@@ -554,6 +560,10 @@ async function refresh() {
   try {
     const next = await send({type: 'page-rules'});
     if (token !== refreshToken) return;
+    if (requestedUrl !== location.href) {
+      void refresh();
+      return;
+    }
     const rulesChanged = state?.rules.length !== next.rules.length ||
       next.rules.some((rule, i) => rule.revision !== state.rules[i].revision);
     const enabledChanged = state?.settings.enabled !== next.settings.enabled;
@@ -567,6 +577,10 @@ async function refresh() {
     drawSoon();
   } catch {
     if (token !== refreshToken) return;
+    if (requestedUrl !== location.href) {
+      void refresh();
+      return;
+    }
     generation++;
     reset();
     state = undefined;
@@ -611,7 +625,13 @@ document.addEventListener('fullscreenchange', drawSoon);
 document.addEventListener('toggle', drawSoon, true);
 document.addEventListener('transitionend', drawSoon, true);
 document.addEventListener('animationend', drawSoon, true);
-window.addEventListener('popstate', refresh);
+function refreshAfterNavigation() {
+  if (href !== location.href) void refresh();
+}
+const navigation = /** @type {Window & {navigation?: EventTarget}} */ (window).navigation;
+navigation?.addEventListener('currententrychange', refreshAfterNavigation);
+window.addEventListener('popstate', refreshAfterNavigation);
+window.addEventListener('hashchange', refreshAfterNavigation);
 window.addEventListener('pageshow', event => { if (event.persisted) void refresh(); });
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (sender.id !== chrome.runtime.id) return;

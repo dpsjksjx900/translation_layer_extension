@@ -314,11 +314,15 @@ async function siteScripts() {
   const {origins = []} = await chrome.permissions.getAll();
   const matches = origins.filter(origin => /^(https?:|\*:)\/\//.test(origin));
   const registered = await chrome.scripting.getRegisteredContentScripts({ids: ['translation-page']});
-  if (registered.length) await chrome.scripting.unregisterContentScripts({ids: ['translation-page']});
   if (matches.length) {
-    await chrome.scripting.registerContentScripts([{
+    /** @type {chrome.scripting.RegisteredContentScript[]} */
+    const scripts = [{
       id: 'translation-page', matches, js: ['page-entry.js'], runAt: 'document_idle'
-    }]);
+    }];
+    if (registered.length) await chrome.scripting.updateContentScripts(scripts);
+    else await chrome.scripting.registerContentScripts(scripts);
+  } else if (registered.length) {
+    await chrome.scripting.unregisterContentScripts({ids: ['translation-page']});
   }
   return matches;
 }
